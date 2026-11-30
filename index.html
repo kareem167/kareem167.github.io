@@ -93,6 +93,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:.9rem;border-top:1px sol
       <a href="#skills">Skills</a>
       <a href="#projects">Projects</a>
       <a href="#credentials">Credentials</a>
+      <a href="Kareem_Gomaa_Abady_CV.pdf" target="_blank" rel="noopener">CV</a>
       <a class="keep" href="#contact">Contact</a>
       <button id="theme" aria-label="Switch light or dark theme">◐</button>
     </nav>
@@ -107,6 +108,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:.9rem;border-top:1px sol
       <p class="lead">I find the bugs before your users do. ISTQB certified, with hands-on work in Selenium and TestNG automation, REST API testing and manual testing, from Cairo, Egypt.</p>
       <div class="btns">
         <a class="btn main" href="#contact">Get in touch</a>
+        <a class="btn" href="Kareem_Gomaa_Abady_CV.pdf" target="_blank" rel="noopener">Read my CV</a>
         <a class="btn" href="Kareem_Gomaa_Abady_CV.pdf" download>Download CV</a>
       </div>
     </div>
@@ -173,6 +175,7 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:.9rem;border-top:1px sol
       <div class="repos" id="repos" aria-live="polite"></div>
     </div>
   </section>
+
 
   <section id="credentials">
     <div class="wrap two">
@@ -303,17 +306,29 @@ const featured = [
   {name:"QAcart Todo Application Project Selenium", html_url:base+"QAcart-Todo-Application-Project-Selenium", tags:["Automation","API testing"], description:"Automated UI and API testing for the QA Cart Todo app using Selenium, TestNG, REST Assured, Maven, Allure and GitHub Actions."},
   {name:"SauceDemo Project", html_url:base+"SauceDemoProject", tags:["Automation"], description:"End-to-end UI automation framework for SauceDemo with Selenium WebDriver, TestNG, Maven and Allure Reports. Covers login, inventory, cart and checkout."},
   {name:"Postman API Testing Todo QAcart", html_url:base+"Postaman-API-Testing-Todo-QAcart-project", tags:["API testing"], description:"API testing project with Postman: automated test scripts, collections and environment configurations."},
-  {name:"BlazeDemo Performance Testing", html_url:"https://github.com/" + USER + "?tab=repositories", tags:["Performance testing"], description:"Apache JMeter project for the BlazeDemo flight-booking journey with CSV test data and smoke, load, stress and soak profiles, reviewed through JTL results and the HTML dashboard."}
+  {name:"BlazeDemo Performance Testing", html_url:base+"blazedemo-performance-testing", tags:["Performance testing"], description:"Apache JMeter project for the BlazeDemo flight-booking journey with reusable booking scenarios, CSV test data, workload profiles (smoke, load, stress, soak) and documented requirements."}
 ];
 repos = featured; drawFilters(); draw();
 
-/* Then try to replace them with your live repositories from the GitHub API */
+/* Live data from GitHub adds update dates and any new repos. Your curated cards stay as written. */
+const hidden = [USER, USER + ".github.io", "backend"];
+function guessTags(r) {
+  const t = ((r.name || "") + " " + (r.description || "")).toLowerCase(), out = [];
+  if (/manual|test case|bug report/.test(t)) out.push("Manual testing");
+  if (/selenium|testng|automat|playwright|cypress/.test(t)) out.push("Automation");
+  if (/postman|rest assured|restassured|\bapi\b/.test(t)) out.push("API testing");
+  if (/jmeter|performance|load test/.test(t)) out.push("Performance testing");
+  return out.length ? out : [r.language || "Other"];
+}
 fetch("https://api.github.com/users/" + USER + "/repos?sort=pushed&per_page=100")
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(data => {
-    const live = data.filter(r => r.description && r.name.toLowerCase() !== USER);
-    if (!live.length) return;
-    repos = live.slice(0, 12); active = "All"; drawFilters(); draw();
+    const byUrl = {}; data.forEach(r => byUrl[r.html_url.toLowerCase()] = r);
+    const merged = featured.map(f => { const l = byUrl[f.html_url.toLowerCase()]; return l ? {...f, pushed_at: l.pushed_at, stargazers_count: l.stargazers_count} : f; });
+    const known = new Set(featured.map(f => f.html_url.toLowerCase()));
+    data.filter(r => r.description && !hidden.includes(r.name.toLowerCase()) && !known.has(r.html_url.toLowerCase()))
+        .forEach(r => merged.push({name: r.name, html_url: r.html_url, tags: guessTags(r), description: r.description, pushed_at: r.pushed_at, stargazers_count: r.stargazers_count}));
+    repos = merged.slice(0, 12); active = "All"; drawFilters(); draw();
   })
   .catch(() => { /* keep the featured list */ });
 
